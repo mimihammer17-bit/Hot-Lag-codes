@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hot-Lag Codes</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0e0e0f; --surface: #161618; --surface2: #1e1e21;
+    --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.12);
+    --text: #f0ede8; --muted: #888; --accent: #c8b98a; --accent2: #e8d9b5;
+    --success-bg: #0d2218; --success-border: #1a5c35; --success-text: #6fcf97;
+    --error-bg: #220d0d; --error-border: #5c1a1a; --error-text: #eb5757;
+    --font-display: 'DM Serif Display', serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100vh; display: flex; flex-direction: column; }
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 2rem; border-bottom: 1px solid var(--border); background: var(--surface); }
+  .logo { font-family: var(--font-display); font-size: 1.35rem; color: var(--accent); letter-spacing: 0.01em; }
+  .nav-links { display: flex; gap: 8px; }
+  .nav-btn { background: none; border: 1px solid transparent; color: var(--muted); font-family: var(--font-body); font-size: 0.875rem; padding: 6px 16px; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+  .nav-btn:hover { color: var(--text); border-color: var(--border2); }
+  .nav-btn.active { color: var(--accent); border-color: var(--accent); background: rgba(200,185,138,0.07); }
+  main { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 4rem 1.5rem; }
+  .page { display: none; width: 100%; max-width: 560px; }
+  .page.active { display: block; }
+  .hero { text-align: center; margin-bottom: 3rem; }
+  .hero h1 { font-family: var(--font-display); font-size: 2.8rem; color: var(--accent2); line-height: 1.1; margin-bottom: 0.75rem; }
+  .hero p { color: var(--muted); font-size: 1rem; font-weight: 300; }
+  .input-group { background: var(--surface); border: 1px solid var(--border2); border-radius: 12px; padding: 1.5rem; display: flex; gap: 10px; margin-bottom: 1.25rem; }
+  .code-field { flex: 1; background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; color: var(--text); font-family: var(--font-mono); font-size: 1rem; padding: 10px 14px; letter-spacing: 0.05em; outline: none; transition: border-color 0.2s; }
+  .code-field:focus { border-color: var(--accent); }
+  .code-field::placeholder { color: #555; }
+  .primary-btn { background: var(--accent); color: #0e0e0f; border: none; border-radius: 8px; font-family: var(--font-body); font-weight: 500; font-size: 0.9rem; padding: 10px 20px; cursor: pointer; transition: background 0.2s, transform 0.1s; white-space: nowrap; }
+  .primary-btn:hover { background: var(--accent2); }
+  .primary-btn:active { transform: scale(0.98); }
+  .result-box { display: none; border-radius: 10px; padding: 1.25rem 1.5rem; border: 1px solid; animation: fadeIn 0.3s ease; }
+  .result-box.loading { background: var(--surface2); border-color: var(--border2); color: var(--muted); }
+  .result-box.success { background: var(--success-bg); border-color: var(--success-border); }
+  .result-box.error { background: var(--error-bg); border-color: var(--error-border); }
+  .result-label { font-family: var(--font-mono); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; display: block; margin-bottom: 8px; }
+  .result-box.success .result-label { color: var(--success-text); }
+  .result-box.error .result-label { color: var(--error-text); }
+  .result-text { font-size: 1.05rem; line-height: 1.6; color: var(--text); }
+  .section-title { font-family: var(--font-display); font-size: 1.6rem; color: var(--accent2); margin-bottom: 1.5rem; }
+  .card { background: var(--surface); border: 1px solid var(--border2); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.25rem; }
+  .field-label { display: block; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .text-field { width: 100%; background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; color: var(--text); font-family: var(--font-body); font-size: 0.95rem; padding: 10px 14px; outline: none; transition: border-color 0.2s; margin-bottom: 1rem; }
+  .text-field:focus { border-color: var(--accent); }
+  textarea.text-field { resize: vertical; min-height: 90px; line-height: 1.5; }
+  .mono-field { font-family: var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; }
+  .pwd-field { padding-right: 120px; }
+  .pwd-wrap { position: relative; }
+  .pwd-wrap .primary-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); padding: 7px 16px; font-size: 0.85rem; }
+  .code-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .code-row:last-child { border-bottom: none; }
+  .code-info { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .code-badge { font-family: var(--font-mono); font-size: 0.8rem; background: rgba(200,185,138,0.1); color: var(--accent); border: 1px solid rgba(200,185,138,0.2); padding: 2px 10px; border-radius: 4px; display: inline-block; letter-spacing: 0.06em; }
+  .code-text { font-size: 0.9rem; color: var(--text); line-height: 1.5; }
+  .del-btn { background: none; border: 1px solid var(--error-border); color: var(--error-text); font-family: var(--font-body); font-size: 0.8rem; padding: 5px 12px; border-radius: 6px; cursor: pointer; transition: background 0.2s; flex-shrink: 0; margin-top: 2px; }
+  .del-btn:hover { background: var(--error-bg); }
+  #logout-btn { background: none; border: 1px solid var(--border2); color: var(--muted); font-size: 0.8rem; padding: 5px 14px; border-radius: 6px; cursor: pointer; font-family: var(--font-body); }
+  #logout-btn:hover { border-color: var(--error-border); color: var(--error-text); }
+  .msg { font-size: 0.85rem; padding: 8px 12px; border-radius: 6px; margin-top: 10px; opacity: 0; transition: opacity 0.3s; min-height: 34px; }
+  .msg.success { background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-border); opacity: 1; }
+  .msg.error { background: var(--error-bg); color: var(--error-text); border: 1px solid var(--error-border); opacity: 1; }
+  .hidden { display: none !important; }
+  .loading-txt, .empty-txt { color: var(--muted); font-size: 0.9rem; padding: 1rem 0; text-align: center; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  footer { text-align: center; padding: 1.5rem; color: #444; font-size: 0.8rem; border-top: 1px solid var(--border); }
+
+  /* === PAGE RÈGLES === */
+  .rules-page { max-width: 680px; }
+  .rules-hero { margin-bottom: 2.5rem; }
+  .rules-hero h1 { font-family: var(--font-display); font-size: 2.4rem; color: var(--accent2); margin-bottom: 0.5rem; }
+  .rules-hero p { color: var(--muted); font-size: 0.95rem; }
+  .rules-section { background: var(--surface); border: 1px solid var(--border2); border-radius: 14px; padding: 1.75rem 2rem; margin-bottom: 1.25rem; }
+  .rules-section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 1.1rem; }
+  .rules-icon { font-size: 1.3rem; width: 38px; height: 38px; background: rgba(200,185,138,0.08); border: 1px solid rgba(200,185,138,0.15); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .rules-section h2 { font-family: var(--font-display); font-size: 1.25rem; color: var(--accent2); }
+  .rules-section p { color: #c0bdb8; font-size: 0.95rem; line-height: 1.75; }
+  .rules-section p + p { margin-top: 0.75rem; }
+  .rules-tag { display: inline-block; font-family: var(--font-mono); font-size: 0.75rem; background: rgba(200,185,138,0.1); color: var(--accent); border: 1px solid rgba(200,185,138,0.2); padding: 2px 9px; border-radius: 4px; margin: 0 2px; letter-spacing: 0.04em; }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="logo">✦ Hot-Lag Codes</span>
+  <div class="nav-links">
+    <button class="nav-btn" data-page="home" id="nav-home">Accueil</button>
+    <button class="nav-btn" data-page="regles" id="nav-regles">Règles</button>
+    <button class="nav-btn" data-page="admin" id="nav-admin">Admin</button>
+  </div>
+</nav>
+
+<main>
+  <!-- PAGE PUBLIQUE -->
+  <div class="page" id="home-page">
+    <div class="hero">
+      <h1>Entre ton code</h1>
+      <p>Saisis un code pour découvrir le message qui lui est associé.</p>
+    </div>
+    <div class="input-group">
+      <input type="text" id="code-input" class="code-field" placeholder="ex. SUMMER24" maxlength="30" autocomplete="off" spellcheck="false">
+      <button class="primary-btn" id="check-btn">Vérifier</button>
+    </div>
+    <div id="code-result" class="result-box"></div>
+  </div>
+
+  <!-- PAGE RÈGLES -->
+  <div class="page rules-page" id="regles-page">
+    <div class="rules-hero">
+      <h1>Règles du jeu</h1>
+      <p>Déroulement complet d'une partie</p>
+    </div>
+
+    <div class="rules-section">
+      <div class="rules-section-header">
+        <div class="rules-icon">🃏</div>
+        <h2>Mise en place</h2>
+      </div>
+      <p>Avant le début de la partie, chaque joueur constitue sa main en sélectionnant <span class="rules-tag">5 cartes</span> qu'il place face visible à côté de lui. Ces cartes représentent l'arsenal dont il disposera tout au long de la partie — choisissez-les avec soin, car elles définiront votre style de jeu.</p>
+    </div>
+
+    <div class="rules-section">
+      <div class="rules-section-header">
+        <div class="rules-icon">⚔️</div>
+        <h2>Début de manche</h2>
+      </div>
+      <p>Au commencement de chaque manche, chaque joueur choisit secrètement l'une de ses <span class="rules-tag">5 cartes</span> et la place face cachée devant lui. La révélation simultanée crée un moment de tension stratégique — quelle carte votre adversaire a-t-il jouée ?</p>
+      <p>Pour déterminer qui lance le dé en premier : lors de la <strong style="color:var(--accent2)">première manche</strong>, c'est le plus jeune joueur qui ouvre le tour. À partir de la <strong style="color:var(--accent2)">deuxième manche</strong>, c'est le vainqueur de la manche précédente qui lance en premier.</p>
+    </div>
+
+    <div class="rules-section">
+      <div class="rules-section-header">
+        <div class="rules-icon">🎲</div>
+        <h2>Le lancer de dé</h2>
+      </div>
+      <p>Une fois les cartes révélées, les joueurs lancent le dé chacun à leur tour. Le résultat obtenu détermine le nombre de <span class="rules-tag">tokens</span> disponibles pour ce tour uniquement — il n'y a pas de banque. Un <span class="rules-tag">5</span> donne cinq tokens à dépenser ce tour, un <span class="rules-tag">2</span> en donne deux, et ainsi de suite.</p>
+      <p>Les tokens ne se conservent pas d'un tour à l'autre : ce que vous n'utilisez pas est perdu.</p>
+    </div>
+
+    <div class="rules-section">
+      <div class="rules-section-header">
+        <div class="rules-icon">💰</div>
+        <h2>Phase d'action</h2>
+      </div>
+      <p>À chaque tour, les joueurs agissent l'un après l'autre. Quand c'est votre tour, deux choix s'offrent à vous :</p>
+      <p><strong style="color:var(--accent2)">Attaquer</strong> — Choisissez une attaque dont le coût en tokens est inférieur ou égal au résultat de votre lancer de dé. Si vous avez fait <span class="rules-tag">5</span>, vous pouvez déclencher n'importe quelle attaque jusqu'à 5 tokens. En revanche, si vous n'avez fait que <span class="rules-tag">1</span>, seules les attaques à 1 token sont accessibles.</p>
+      <p><strong style="color:var(--accent2)">Passer</strong> — Renoncez à agir ce tour-ci. Les tokens du lancer sont perdus, mais parfois mieux vaut attendre un meilleur résultat au prochain tour.</p>
+    </div>
+
+    <div class="rules-section">
+      <div class="rules-section-header">
+        <div class="rules-icon">🏆</div>
+        <h2>Fin de manche</h2>
+      </div>
+      <p>Une manche prend fin dès que l'une des cartes en jeu tombe à <span class="rules-tag">0 PV</span>. Lorsqu'une carte perd tous ses points de vie, elle est considérée comme éliminée — le joueur adverse remporte la manche.</p>
+      <p>Entre deux manches, toutes les cartes encore en vie — celles qu'il reste au moins <span class="rules-tag">1 PV</span> — récupèrent intégralement leurs points de vie et repartent à leur maximum. Seules les cartes tombées à <span class="rules-tag">0 PV</span> restent définitivement hors jeu.</p>
+    </div>
+
+    <div class="rules-section">
+      <div class="rules-section-header">
+        <div class="rules-icon">👑</div>
+        <h2>Victoire</h2>
+      </div>
+      <p>La partie se termine lorsqu'un joueur n'a plus aucune carte vivante dans son arsenal — c'est-à-dire qu'aucune de ses <span class="rules-tag">5 cartes</span> ne possède encore des PV. Son adversaire est alors déclaré vainqueur.</p>
+      <p>Gérez vos cartes avec sagesse : une carte jouée et fragilisée aujourd'hui pourrait vous faire défaut au moment décisif.</p>
+    </div>
+  </div>
+
+  <!-- PAGE ADMIN -->
+  <div class="page" id="admin-page">
+    <div id="login-section">
+      <h2 class="section-title">Espace admin</h2>
+      <div class="card">
+        <label class="field-label">Mot de passe</label>
+        <div class="pwd-wrap">
+          <input type="password" id="admin-pwd" class="text-field pwd-field" placeholder="••••••••••">
+          <button class="primary-btn" id="admin-login-btn">Entrer</button>
+        </div>
+        <div id="login-msg" class="msg"></div>
+      </div>
+    </div>
+
+    <div id="admin-panel" class="hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+        <h2 class="section-title" style="margin-bottom:0;">Gestion des codes</h2>
+        <button id="logout-btn">Déconnexion</button>
+      </div>
+      <div class="card">
+        <label class="field-label">Nouveau code</label>
+        <input type="text" id="new-code" class="text-field mono-field" placeholder="ex. PROMO2024" maxlength="30" autocomplete="off">
+        <label class="field-label">Texte associé</label>
+        <textarea id="new-text" class="text-field" placeholder="Message ou contenu qui s'affichera quand ce code est entré…"></textarea>
+        <button class="primary-btn" id="save-code-btn" style="width:100%">Enregistrer le code</button>
+        <div id="admin-msg" class="msg"></div>
+      </div>
+      <div class="card">
+        <div style="margin-bottom:1rem;">
+          <h3 style="font-size:0.9rem; color:var(--muted); font-weight:400;">Codes enregistrés</h3>
+        </div>
+        <div id="codes-list"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>Ward Djet Studio · Hot-Lag Codes</footer>
+
+<!-- SCRIPT EN BAS DU BODY : le HTML est déjà chargé -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, set, get, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCpvFG2TVbelMd24hz1_jJwMHTH0CNUWt8",
+    authDomain: "hot-lag.firebaseapp.com",
+    databaseURL: "https://hot-lag-default-rtdb.firebaseio.com",
+    projectId: "hot-lag",
+    storageBucket: "hot-lag.firebasestorage.app",
+    messagingSenderId: "706001484926",
+    appId: "1:706001484926:web:aad3307ba554257b826c2f"
+  };
+
+  const ADMIN_PASSWORD = "Mon_mot_de_passe_est_1102";
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  const $ = id => document.getElementById(id);
+  const show = id => $(id).classList.remove('hidden');
+  const hide = id => $(id).classList.add('hidden');
+
+  function flashMsg(id, msg, type = 'success') {
+    const el = $(id);
+    el.textContent = msg;
+    el.className = `msg ${type}`;
+    el.style.opacity = '1';
+    setTimeout(() => { el.style.opacity = '0'; }, 3500);
+  }
+
+  function showPage(page) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    $(page + '-page').classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    const navBtn = $('nav-' + page);
+    if (navBtn) navBtn.classList.add('active');
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  /* === PAGE PUBLIQUE === */
+  $('check-btn').addEventListener('click', checkCode);
+  $('code-input').addEventListener('keydown', e => { if (e.key === 'Enter') checkCode(); });
+
+  async function checkCode() {
+    const code = $('code-input').value.trim().toUpperCase();
+    if (!code) return;
+    const resultDiv = $('code-result');
+    resultDiv.className = 'result-box loading';
+    resultDiv.textContent = 'Vérification…';
+    resultDiv.style.display = 'block';
+    try {
+      const snap = await get(ref(db, 'codes/' + code));
+      if (snap.exists()) {
+        const data = snap.val();
+        resultDiv.className = 'result-box success';
+        resultDiv.innerHTML = `<span class="result-label">✓ Code valide</span><p class="result-text">${escapeHtml(data.text)}</p>`;
+      } else {
+        resultDiv.className = 'result-box error';
+        resultDiv.innerHTML = `<span class="result-label">✗ Code invalide</span><p class="result-text">Ce code n'existe pas ou a été désactivé.</p>`;
+      }
+    } catch (err) {
+      resultDiv.className = 'result-box error';
+      resultDiv.textContent = 'Erreur Firebase : ' + err.message;
+    }
+  }
+
+  /* === ADMIN === */
+  $('admin-login-btn').addEventListener('click', login);
+  $('admin-pwd').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+
+  function login() {
+    if ($('admin-pwd').value === ADMIN_PASSWORD) {
+      hide('login-section');
+      show('admin-panel');
+      loadCodes();
+    } else {
+      flashMsg('login-msg', 'Mot de passe incorrect.', 'error');
+    }
+  }
+
+  $('logout-btn').addEventListener('click', () => {
+    show('login-section');
+    hide('admin-panel');
+    $('admin-pwd').value = '';
+    $('codes-list').innerHTML = '';
+  });
+
+  $('save-code-btn').addEventListener('click', saveCode);
+
+  async function saveCode() {
+    const code = $('new-code').value.trim().toUpperCase();
+    const text = $('new-text').value.trim();
+    if (!code || !text) {
+      flashMsg('admin-msg', 'Remplis le code et le texte.', 'error');
+      return;
+    }
+    if (!/^[A-Z0-9_-]+$/.test(code)) {
+      flashMsg('admin-msg', 'Code invalide : lettres, chiffres, - et _ seulement.', 'error');
+      return;
+    }
+    try {
+      await set(ref(db, 'codes/' + code), { text, createdAt: Date.now() });
+      flashMsg('admin-msg', `Code "${code}" enregistré !`, 'success');
+      $('new-code').value = '';
+      $('new-text').value = '';
+      loadCodes();
+    } catch (err) {
+      flashMsg('admin-msg', 'Erreur Firebase : ' + err.message, 'error');
+    }
+  }
+
+  async function loadCodes() {
+    const list = $('codes-list');
+    list.innerHTML = '<p class="loading-txt">Chargement…</p>';
+    try {
+      const snap = await get(ref(db, 'codes'));
+      list.innerHTML = '';
+      if (!snap.exists()) {
+        list.innerHTML = '<p class="empty-txt">Aucun code enregistré.</p>';
+        return;
+      }
+      const codes = snap.val();
+      Object.entries(codes)
+        .sort(([,a],[,b]) => b.createdAt - a.createdAt)
+        .forEach(([code, data]) => {
+          const row = document.createElement('div');
+          row.className = 'code-row';
+          row.innerHTML = `
+            <div class="code-info">
+              <span class="code-badge">${escapeHtml(code)}</span>
+              <span class="code-text">${escapeHtml(data.text)}</span>
+            </div>
+            <button class="del-btn" data-code="${escapeHtml(code)}">Supprimer</button>
+          `;
+          list.appendChild(row);
+        });
+      list.querySelectorAll('.del-btn').forEach(btn => {
+        btn.addEventListener('click', () => deleteCode(btn.dataset.code));
+      });
+    } catch (err) {
+      list.innerHTML = `<p class="empty-txt">Erreur : ${err.message}</p>`;
+    }
+  }
+
+  async function deleteCode(code) {
+    if (!confirm(`Supprimer le code "${code}" ?`)) return;
+    try {
+      await remove(ref(db, 'codes/' + code));
+      flashMsg('admin-msg', `Code "${code}" supprimé.`, 'success');
+      loadCodes();
+    } catch (err) {
+      flashMsg('admin-msg', 'Erreur : ' + err.message, 'error');
+    }
+  }
+
+  /* === NAV === */
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => showPage(btn.dataset.page));
+  });
+
+  showPage('home');
+</script>
+</body>
+</html>
